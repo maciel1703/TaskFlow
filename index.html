@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">🌊</div>
+      <div>
+        <h1>TaskFlow</h1>
+        <p>Organize seu dia de forma simples.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Linha de adicionar tarefa -->
+    <div class="add-row">
+      <input type="text" id="taskInput" class="input-task" placeholder="Adicionar nova tarefa..." />
+      <select id="priorityInput" class="select-priority">
+        <option value="alta">Alta</option>
+        <option value="media" selected>Média</option>
+        <option value="baixa">Baixa</option>
+      </select>
+      <button id="addBtn" class="btn-add">+ Add</button>
+    </div>
+
+    <!-- Estatísticas -->
+    <div class="stats-card">
+      <div class="stat">
+        <span class="stat-label">Total</span>
+        <span class="stat-value" id="statTotal">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Pendentes</span>
+        <span class="stat-value" id="statPending">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Concluídas</span>
+        <span class="stat-value" id="statDone">0</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="progress-label" id="progressLabel">0% do fluxo concluído</span>
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="tabs">
+      <button class="tab active" data-filter="todas">Todas</button>
+      <button class="tab" data-filter="pendentes">Pendentes</button>
+      <button class="tab" data-filter="concluidas">Concluídas</button>
+    </div>
+
+    <!-- Lista de tarefas -->
+    <div id="taskList" class="task-list"></div>
+
+    <div id="emptyState" class="empty-state" style="display:none;">
+      Nenhuma tarefa por aqui. O fluxo está limpo.
+    </div>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
