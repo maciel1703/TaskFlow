@@ -1,74 +1,128 @@
-// Estado da aplicação
-let tasks = [
-  { id: 1, title: "Estudar manipulação do DOM", priority: "alta", done: false, created: "Criada hoje" },
-  { id: 2, title: "Criar estrutura de pastas do projeto", priority: "media", done: false, created: "Criada ontem" },
-  { id: 3, title: "Configurar o VS Code", priority: "baixa", done: true, created: "Concluída" },
-];
+const taskForm = document.getElementById("task-form");
+const taskName = document.getElementById("name");
+const taskPriority = document.getElementById("task-priority");
+const taskList = document.getElementById("task-list");
 
-let currentFilter = "todas";
+const totalCount = document.getElementById("total-count");
+const pendingCount = document.getElementById("pending-count");
+const completedCount = document.getElementById("completed-count");
 
-// Elementos
-const taskInput = document.getElementById("taskInput");
-const priorityInput = document.getElementById("priorityInput");
-const addBtn = document.getElementById("addBtn");
-const taskList = document.getElementById("taskList");
-const emptyState = document.getElementById("emptyState");
-const tabs = document.querySelectorAll(".tab");
+const themeToggle = document.getElementById("theme-toggle");
+const themeIcon = themeToggle.querySelector("i");
 
-const statTotal = document.getElementById("statTotal");
-const statPending = document.getElementById("statPending");
-const statDone = document.getElementById("statDone");
-const progressFill = document.getElementById("progressFill");
-const progressLabel = document.getElementById("progressLabel");
+let tarefas = [];
 
-const PRIORITY_LABELS = {
-  alta: "Alta",
-  media: "Média",
-  baixa: "Baixa",
-};
+const dadosSalvos = localStorage.getItem("tarefas");
 
-// Adicionar tarefa
-addBtn.addEventListener("click", addTask);
-taskInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") addTask();
-});
-
-function addTask() {
-  const title = taskInput.value.trim();
-  if (!title) return;
-
-  tasks.unshift({
-    id: Date.now(),
-    title,
-    priority: priorityInput.value,
-    done: false,
-    created: "Criada agora",
-  });
-
-  taskInput.value = "";
-  render();
+if (dadosSalvos) {
+    tarefas = JSON.parse(dadosSalvos);
 }
 
-// Filtros
-tabs.forEach((tab) => {
-  tab.addEventListener("click", () => {
-    tabs.forEach((t) => t.classList.remove("active"));
-    tab.classList.add("active");
-    currentFilter = tab.dataset.filter;
-    render();
-  });
-});
+function atualizarContadores() {
+    const total = tarefas.length;
 
-// Alternar concluído
-function toggleTask(id) {
-  tasks = tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
-  render();
+    const concluidas = tarefas.filter(function (tarefa) {
+        return tarefa.concluida === true;
+    }).length;
+
+    const pendentes = total - concluidas;
+
+    totalCount.textContent = total;
+    pendingCount.textContent = pendentes;
+    completedCount.textContent = concluidas;
 }
 
-// Excluir tarefa
-function deleteTask(id) {
-  tasks = tasks.filter((t) => t.id !== id);
-  render();
+function renderizarTarefas() {
+    taskList.innerHTML = "";
+
+    tarefas.forEach(function (tarefa) {
+
+        const newTask = document.createElement("div");
+        newTask.classList.add("task-card");
+        newTask.dataset.priority = tarefa.prioridade;
+
+        if (tarefa.concluida) {
+            newTask.classList.add("done");
+        }
+
+        const title = document.createElement("h3");
+        title.textContent = tarefa.nome;
+
+        const priority = document.createElement("span");
+        priority.classList.add("priority-tag");
+        priority.textContent = `Prioridade: ${tarefa.prioridade}`;
+
+        const actions = document.createElement("div");
+        actions.classList.add("task-actions");
+
+        const buttonComplete = document.createElement("button");
+        buttonComplete.textContent = tarefa.concluida ? "Reabrir" : "Concluir";
+        buttonComplete.classList.add("task-button");
+
+        const buttonDelete = document.createElement("button");
+        buttonDelete.textContent = "Excluir";
+        buttonDelete.classList.add("task-button", "task-button-delete");
+
+        const buttonEdit = document.createElement("button");
+buttonEdit.classList.add("task-button-edit");
+
+const editIcon = document.createElement("i");
+editIcon.classList.add("ti", "ti-pencil");
+
+buttonEdit.appendChild(editIcon);
+
+buttonEdit.addEventListener("click", function () {
+    const novoNome = prompt("Editar tarefa:", tarefa.nome);
+
+    if (novoNome !== null && novoNome.trim() !== "") {
+        tarefa.nome = novoNome.trim();
+
+        localStorage.setItem("tarefas", JSON.stringify(tarefas));
+
+        renderizarTarefas();
+    }
+});
+
+        buttonComplete.addEventListener("click", function () {
+
+            tarefa.concluida = !tarefa.concluida;
+
+            localStorage.setItem("tarefas", JSON.stringify(tarefas));
+
+            renderizarTarefas();
+            atualizarContadores();
+        });
+
+        buttonDelete.addEventListener("click", function () {
+
+            const confirmar = confirm("Tem certeza que deseja excluir esta tarefa?");
+
+            if (!confirmar) {
+                return;
+            }
+
+            const index = tarefas.indexOf(tarefa);
+
+            if (index > -1) {
+                tarefas.splice(index, 1);
+            }
+
+            localStorage.setItem("tarefas", JSON.stringify(tarefas));
+
+            renderizarTarefas();
+            atualizarContadores();
+        });
+
+        actions.appendChild(buttonComplete);
+        actions.appendChild(buttonEdit);
+        actions.appendChild(buttonDelete);
+
+        newTask.appendChild(title);
+        newTask.appendChild(priority);
+        newTask.appendChild(actions);
+
+        taskList.appendChild(newTask);
+    });
 }
 
 // Editar tarefa
@@ -81,75 +135,66 @@ function editTask(id) {
   }
 }
 
-// Renderizar lista
-function render() {
-  const visible = tasks.filter((t) => {
-    if (currentFilter === "pendentes") return !t.done;
-    if (currentFilter === "concluidas") return t.done;
-    return true;
-  });
 
-  taskList.innerHTML = "";
-  emptyState.style.display = visible.length === 0 ? "block" : "none";
+function adicionarTarefa() {
 
-  visible.forEach((task) => {
-    const card = document.createElement("div");
-    card.className = "task-card" + (task.done ? " done" : "");
+    const novaTarefa = {
+        nome: taskName.value,
+        prioridade: taskPriority.value,
+        concluida: false
+    };
 
-    card.innerHTML = `
-      <button class="task-checkbox ${task.done ? "checked" : ""}" data-id="${task.id}" data-action="toggle">
-        ${task.done ? "✓" : ""}
-      </button>
-      <div class="task-info">
-        <div class="task-title ${task.done ? "done" : ""}">${escapeHtml(task.title)}</div>
-        <div class="task-date">${task.created}</div>
-      </div>
-      <span class="priority-badge priority-${task.priority}">
-        <span class="dot"></span>${PRIORITY_LABELS[task.priority]}
-      </span>
-      <div class="task-actions">
-        ${!task.done ? `<button class="icon-btn" data-id="${task.id}" data-action="edit">✎</button>` : ""}
-        <button class="icon-btn delete" data-id="${task.id}" data-action="delete">🗑</button>
-      </div>
-    `;
+    tarefas.push(novaTarefa);
 
-    taskList.appendChild(card);
-  });
+    localStorage.setItem("tarefas", JSON.stringify(tarefas));
 
-  // Liga os eventos dos botões criados dinamicamente
-  taskList.querySelectorAll("[data-action]").forEach((btn) => {
-    const id = Number(btn.dataset.id);
-    const action = btn.dataset.action;
-    btn.addEventListener("click", () => {
-      if (action === "toggle") toggleTask(id);
-      if (action === "delete") deleteTask(id);
-      if (action === "edit") editTask(id);
-    });
-  });
+    renderizarTarefas();
+    atualizarContadores();
 
-  updateStats();
+    taskName.value = "";
+    taskPriority.value = "media";
+    taskName.focus();
 }
 
-// Atualizar estatísticas
-function updateStats() {
-  const total = tasks.length;
-  const done = tasks.filter((t) => t.done).length;
-  const pending = total - done;
-  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+taskForm.addEventListener("submit", function (event) {
 
-  statTotal.textContent = total;
-  statPending.textContent = pending;
-  statDone.textContent = done;
-  progressFill.style.width = pct + "%";
-  progressLabel.textContent = `${pct}% do fluxo concluído`;
+    event.preventDefault();
+
+    adicionarTarefa();
+});
+
+const temaSalvo = localStorage.getItem("tema");
+
+if (temaSalvo === "dark") {
+
+    document.body.classList.add("dark-theme");
+
+    themeIcon.classList.remove("ti-moon");
+    themeIcon.classList.add("ti-sun");
 }
 
-// Evita problemas com HTML na hora de exibir o texto da tarefa
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
-}
+themeToggle.addEventListener("click", function () {
 
-// Primeira renderização
-render();
+    document.body.classList.toggle("dark-theme");
+
+    const estaEscuro = document.body.classList.contains("dark-theme");
+
+    if (estaEscuro) {
+
+        themeIcon.classList.remove("ti-moon");
+        themeIcon.classList.add("ti-sun");
+
+        localStorage.setItem("tema", "dark");
+
+    } else {
+
+        themeIcon.classList.remove("ti-sun");
+        themeIcon.classList.add("ti-moon");
+
+        localStorage.setItem("tema", "light");
+    }
+});
+
+renderizarTarefas();
+atualizarContadores();
+ 
